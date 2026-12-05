@@ -1,0 +1,58 @@
+{
+  "t_low": 0.03865731487568671,
+  "t_high": 0.5750705566867915,
+  "selective_train_oof": {
+    "t_low": 0.03865731487568671,
+    "t_high": 0.5750705566867915,
+    "coverage": 0.8747252747252747,
+    "n_auto": 398,
+    "n_referred": 57,
+    "accuracy_on_auto": 0.992462311557789,
+    "errors_on_auto": 3,
+    "missed_malignant_auto": 1,
+    "false_alarm_auto": 2,
+    "errors_if_no_abstention": 11,
+    "referred_that_were_errors": 8
+  },
+  "selective_test": {
+    "t_low": 0.03865731487568671,
+    "t_high": 0.5750705566867915,
+    "coverage": 0.9122807017543859,
+    "n_auto": 104,
+    "n_referred": 10,
+    "accuracy_on_auto": 0.9903846153846154,
+    "errors_on_auto": 1,
+    "missed_malignant_auto": 1,
+    "false_alarm_auto": 0,
+    "errors_if_no_abstention": 2,
+    "referred_that_were_errors": 1
+  },
+  "meditrust_test": {
+    "accuracy": 0.9824561403508771,
+    "precision": 1.0,
+    "recall": 0.9523809523809523,
+    "specificity": 1.0,
+    "f1": 0.975609756097561,
+    "roc_auc": 0.9963624338624338,
+    "brier": 0.01518935907437507,
+    "ece": 0.03515086224417951,
+    "tp": 40,
+    "fp": 0,
+    "tn": 72,
+    "fn": 2
+  },
+  "members": [
+    "Régression logistique",
+    "SVM (RBF)",
+    "Random Forest",
+    "XGBoost",
+    "MLP"
+  ],
+  "local_examples": {
+    "maligne_confiante": 12,
+    "renvoi_medecin": 2
+  },
+  "n_train": 455,
+  "n_test": 114,
+  "runtime_s": 76.36824679374695
+}

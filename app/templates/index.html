@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediTrust — Aide au diagnostic du cancer du sein</title>
+<style>
+  :root { --ink:#1d2a33; --muted:#5b6b75; --line:#dde4e8; --bg:#f6f8f9; --benign:#2a9d8f; --malignant:#e76f51; --refer:#e9a23b; --accent:#264653; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--accent); color:#fff; padding:18px 32px; }
+  header h1 { margin:0; font-size:22px; } header p { margin:4px 0 0; opacity:.85; font-size:14px; }
+  main { display:grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap:24px; padding:24px 32px; max-width:1400px; margin:auto; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:20px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  .cols { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:16px; }
+  .cols h3 { font-size:13px; color:var(--muted); margin:0 0 8px; text-transform:uppercase; letter-spacing:.04em; }
+  label { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; margin-bottom:5px; }
+  input { width:90px; padding:4px 6px; border:1px solid var(--line); border-radius:5px; font-size:12.5px; text-align:right; }
+  .bar { display:flex; gap:10px; align-items:center; margin-top:16px; flex-wrap:wrap; }
+  button, select { padding:9px 16px; border-radius:6px; border:0; background:var(--accent); color:#fff; font-size:14px; cursor:pointer; }
+  select { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .verdict { border-radius:10px; padding:18px; color:#fff; margin-bottom:16px; }
+  .verdict.benign { background:var(--benign); } .verdict.malignant { background:var(--malignant); } .verdict.refer { background:var(--refer); }
+  .verdict .big { font-size:24px; font-weight:700; } .verdict .small { font-size:13px; opacity:.95; margin-top:4px; }
+  .gauge { position:relative; height:14px; border-radius:7px; background:linear-gradient(90deg,var(--benign) 0 var(--lo), var(--refer) var(--lo) var(--hi), var(--malignant) var(--hi) 100%); margin:22px 0 6px; }
+  .gauge .pin { position:absolute; top:-6px; width:3px; height:26px; background:var(--ink); }
+  .scale { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); }
+  .exp { margin-top:16px; } .exp-row { display:grid; grid-template-columns: 150px 1fr 60px; align-items:center; gap:8px; font-size:12px; margin-bottom:5px; }
+  .exp-track { position:relative; height:12px; background:#eef2f4; border-radius:3px; }
+  .exp-track span { position:absolute; top:0; height:12px; border-radius:3px; }
+  .warn { background:#fff4e0; border:1px solid #f3d29a; padding:10px; border-radius:6px; font-size:12.5px; margin-top:12px; }
+  .note { font-size:12px; color:var(--muted); margin-top:14px; line-height:1.5; }
+  @media (max-width: 1000px){ main{grid-template-columns:1fr;} .cols{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>MediTrust</h1>
+  <p>Aide au diagnostic du cancer du sein : calibrée, explicable, et capable de dire « je ne sais pas ».</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Caractéristiques des noyaux cellulaires (ponction à l'aiguille fine)</h2>
+    <form method="post" action="/">
+      <div class="cols">
+        {% for g, feats in groups.items() %}
+        <div><h3>{{ g }}</h3>
+          {% for f in feats %}
+          <label>{{ f }} <input name="{{ f }}" type="number" step="any" value="{{ '%.5g' % (values[f]|float) }}" required></label>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="bar">
+        <button type="submit">Analyser</button>
+        <select onchange="if(this.value!=='') location='/?example='+this.value">
+          <option value="">Charger une patiente du jeu de test…</option>
+          {% for i in range(n_examples) %}<option value="{{ i }}" {% if ex == i %}selected{% endif %}>Patiente test #{{ i }}</option>{% endfor %}
+        </select>
+        <a href="/" style="font-size:13px;color:var(--muted)">Réinitialiser (médianes)</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Résultat</h2>
+    {% if result %}
+      <div class="verdict {{ result.css }}">
+        <div class="big">{{ result.decision }}</div>
+        <div class="small">P(maligne) = {{ '%.1f' % (100*result.probability) }} % · confiance {{ '%.1f' % (100*result.confidence) }} %
+          {% if truth %}· diagnostic réel : <b>{{ truth }}</b>{% endif %}</div>
+      </div>
+      <div class="gauge" style="--lo:{{ 100*result.t_low }}%; --hi:{{ 100*result.t_high }}%">
+        <div class="pin" style="left:calc({{ 100*result.probability }}% - 1px)"></div>
+      </div>
+      <div class="scale"><span>0 % · Bénigne</span><span>zone de renvoi {{ '%.0f' % (100*result.t_low) }}–{{ '%.0f' % (100*result.t_high) }} %</span><span>Maligne · 100 %</span></div>
+
+      <div class="exp">
+        <h2>Pourquoi ? Variables les plus influentes</h2>
+        {% for e in result.explanation %}
+        {% set w = 50 * (e.contribution|abs) / max_c %}
+        <div class="exp-row">
+          <span>{{ e.feature }}</span>
+          <div class="exp-track">
+            {% if e.contribution >= 0 %}<span style="left:50%; width:{{ w }}%; background:var(--malignant)"></span>
+            {% else %}<span style="left:{{ 50 - w }}%; width:{{ w }}%; background:var(--benign)"></span>{% endif %}
+          </div>
+          <span style="text-align:right">{{ '%+.3f' % e.contribution }}</span>
+        </div>
+        {% endfor %}
+        <div class="note">Rouge : pousse vers « maligne » ; vert : pousse vers « bénigne ». Contribution = variation de P(maligne) lorsque la variable est remplacée par sa valeur médiane.</div>
+      </div>
+      {% if result.out_of_range %}
+      <div class="warn">⚠ Valeurs inhabituelles par rapport aux données d'entraînement : {{ result.out_of_range|join(', ') }}. Interpréter avec prudence.</div>
+      {% endif %}
+    {% else %}
+      <p class="note">Saisissez les mesures puis cliquez sur « Analyser », ou chargez une patiente du jeu de test.</p>
+    {% endif %}
+    <div class="note">Outil pédagogique issu d'un projet académique (jeu de données WDBC). Il ne remplace en aucun cas l'avis d'un médecin.</div>
+  </section>
+</main>
+</body>
+</html>

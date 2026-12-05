@@ -1,0 +1,23 @@
+{
+  "n_samples": 569,
+  "n_features": 30,
+  "n_missing": 0,
+  "n_duplicates": 0,
+  "n_malignant": 212,
+  "n_benign": 357,
+  "top_corr_with_target": {
+    "worst concave points": 0.794,
+    "worst perimeter": 0.783,
+    "mean concave points": 0.777,
+    "worst radius": 0.776,
+    "mean perimeter": 0.743,
+    "worst area": 0.734,
+    "mean radius": 0.73,
+    "mean area": 0.709,
+    "mean concavity": 0.696,
+    "worst concavity": 0.66
+  },
+  "n_pairs_corr_gt_0.9": 21,
+  "pca_explained_var_2": 0.6324320765155944,
+  "pca_explained_var_10": 0.9515688143366667
+}
